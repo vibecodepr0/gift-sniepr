@@ -618,27 +618,49 @@
     </div>
 
     
+
+
+
+
+
 <script>
-function sendToBot(payload) {
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('button, .btn, .plan-card, [onclick]');
+  if (!btn) return;
+  const txt = (btn.innerText || '').toLowerCase();
   const tg = window.Telegram && window.Telegram.WebApp;
-  const raw = JSON.stringify(payload);
-  // ???? ??????? ????? ?????? ?????? ?????????? (/app) ? ????????? ?????????? sendData
-  if (tg && tg.initDataUnsafe && tg.initDataUnsafe.query_id == null && tg.sendData) {
-    try { tg.sendData(raw); } catch (e) {}
+  let payload = null;
+
+  if (txt.includes('?????????') || txt.includes('?????????')) {
+    const inp = document.querySelector('input[type="number"]');
+    const price = inp ? parseFloat(inp.value) || 15 : 15;
+    payload = { action: 'save_filters', max_price: price };
+  } else if (txt.includes('1 ?????')) {
+    payload = { action: 'buy_sub', months: 1, stars: 1550 };
+  } else if (txt.includes('3 ??????')) {
+    payload = { action: 'buy_sub', months: 3, stars: 4000 };
+  } else if (txt.includes('12 ???????')) {
+    payload = { action: 'buy_sub', months: 12, stars: 11950 };
+  } else if (txt.includes('????????????')) {
+    const pInp = document.querySelector('input[type="text"]');
+    payload = { action: 'apply_promo', promo: pInp ? pInp.value : '' };
   }
-  // ??????????????? ?????? ??? ????? ?????? ????: ???????? ????? start-?????? ????
-  const b64 = btoa(unescape(encodeURIComponent(raw))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const link = 'https://t.me_' + b64;
-  if (tg && tg.openTelegramLink) {
-    tg.openTelegramLink(link);
-    setTimeout(() => tg.close(), 300);
-  } else {
-    window.location.href = link;
+
+  if (payload) {
+    e.preventDefault();
+    e.stopPropagation();
+    const raw = JSON.stringify(payload);
+    const b64 = btoa(unescape(encodeURIComponent(raw))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const link = 'https://t.me_' + b64;
+    if (tg && tg.openTelegramLink) {
+      tg.openTelegramLink(link);
+      setTimeout(() => tg.close(), 200);
+    } else {
+      window.location.href = link;
+    }
   }
-}
+}, true);
 </script>
-
-
 
 </body>
 </html>
