@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NFT Notice AI</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #17212b;
+            --card-bg: #232e3c;
+            --card-hover: #2b3848;
+            --text-color: #ffffff;
+            --text-secondary: #707579;
+            --accent-color: #3390ec;
+            --accent-hover: #2170b8;
+            --gold-color: #ffd700;
+            --gold-border: #f39c12;
+            --toggle-bg: #4e5d6c;
+            --toggle-active: #3390ec;
+            --border-color: #2f3b4c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 16px;
+            padding-bottom: 40px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-color);
+        }
+
+        .header p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        /* iOS Toggles Section */
+        .toggles-container {
+            background-color: var(--card-bg);
+            border-radius: 14px;
+            padding: 4px 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .toggle-item:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-label {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* iOS Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--toggle-bg);
+            transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 28px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 24px;
+            width: 24px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        input:checked + .slider {
+            background-color: var(--toggle-active);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Pill Tabs */
+        .tabs {
+            display: flex;
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: transparent;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab.active {
+            background-color: var(--accent-color);
+            color: var(--text-color);
+            box-shadow: 0 2px 8px rgba(51, 144, 236, 0.3);
+        }
+
+        /* Tab Content Panes */
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Form Controls inside Filters */
+        .section-card {
+            background-color: var(--card-bg);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-color);
+        }
+
+        .markets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .market-btn {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .market-btn.active {
+            background-color: rgba(51, 144, 236, 0.15);
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .mode-selector {
+            display: flex;
+            background-color: var(--bg-color);
+            border-radius: 10px;
+            padding: 3px;
+            margin-bottom: 16px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 8px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 500;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .mode-btn.active {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            font-weight: 600;
+        }
+
+        .filters-toggles {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .filter-checkbox-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            gap: 10px;
+        }
+
+        .checkbox-container input {
+            accent-color: var(--accent-color);
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .input-group input {
+            width: 100%;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .btn-primary {
+            width: 100%;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 14px rgba(51, 144, 236, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+            background-color: var(--accent-hover);
+        }
+
+        /* Market Tab - Collections */
+        .collection-card {
+            background-color: var(--card-bg);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .collection-info h3 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .collection-info p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .collection-floor {
+            text-align: right;
+        }
+
+        .floor-val {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .floor-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Subscription Tariffs */
+        .tariff-card {
+            background-color: var(--card-bg);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 12px;
+            position: relative;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .tariff-card:active {
+            transform: scale(0.98);
+        }
+
+        .tariff-card.featured {
+            border-color: var(--gold-border);
+            background: linear-gradient(135deg, #232e3c 0%, #2a3748 100%);
+        }
+
+        .badge-best {
+            position: absolute;
+            top: -10px;
+            right: 16px;
+            background: linear-gradient(135deg, #f39c12 0%, #f1c40f 100%);
+            color: #17212b;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 20px;
+            box-shadow: 0 2px 6px rgba(243, 156, 18, 0.4);
+            letter-spacing: 0.5px;
+        }
+
+        .tariff-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .tariff-title {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .tariff-price {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--gold-color);
+        }
+
+        .tariff-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .promo-container {
+            margin-top: 16px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .promo-container input {
+            flex: 1;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            text-transform: uppercase;
+        }
+
+        .promo-container input::placeholder {
+            text-transform: none;
+            color: var(--text-secondary);
+        }
+
+        .promo-btn {
+            background-color: var(--card-hover);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 0 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>NFT Notice AI</h1>
+        <p>Мгновенные уведомления о NFT-подарках • Portals • MRKT • Fragment</p>
+    </div>
+
+    <!-- iOS Toggles (Global Settings) -->
+    <div class="toggles-container">
+        <div class="toggle-item">
+            <span class="toggle-label">🔄 Не слать перевыставленные лоты</span>
+            <label class="switch">
+                <input type="checkbox" id="toggleRelisted" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="toggle-item">
+            <span class="toggle-label">🤝 Не слать продажи по офферу</span>
+            <label class="switch">
+                <input type="checkbox" id="toggleOffers">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <!-- Pill Tabs -->
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('filters', this)">🎯 Фильтры</button>
+        <button class="tab" onclick="switchTab('market', this)">📊 Рынок</button>
+        <button class="tab" onclick="switchTab('subscription', this)">💎 Подписка</button>
+    </div>
+
+    <!-- TAB 1: FILTERS -->
+    <div id="tab-filters" class="tab-pane active">
+        <div class="section-card">
+            <div class="section-title">Маркетплейсы</div>
+            <div class="markets-grid">
+                <div class="market-btn active" onclick="toggleMarket(this, 'Fragment')">Fragment</div>
+                <div class="market-btn active" onclick="toggleMarket(this, 'Portals')">Portals</div>
+                <div class="market-btn active" onclick="toggleMarket(this, 'MRKT')">MRKT</div>
+            </div>
+
+            <div class="section-title">Режим уведомлений</div>
+            <div class="mode-selector">
+                <button class="mode-btn active" onclick="setMode('only_new', this)">Только новые</button>
+                <button class="mode-btn" onclick="setMode('old_and_new', this)">Старые + Новые</button>
+            </div>
+
+            <div class="section-title">Фильтры подарков</div>
+            <div class="filters-toggles">
+                <div class="filter-checkbox-item">
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="filterMonochrome" checked>
+                        <span>🎨 Монохром</span>
+                    </label>
+                </div>
+                <div class="filter-checkbox-item">
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="filterBeautiful" checked>
+                        <span>🔢 Красивые номера</span>
+                    </label>
+                </div>
+                <div class="filter-checkbox-item">
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="filterBelowFloor" checked>
+                        <span>📉 Ниже флора на N%</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="maxBudget">Макс. бюджет (TON)</label>
+                <input type="number" id="maxBudget" value="15" min="1" max="10000">
+            </div>
+
+            <button class="btn-primary" onclick="saveFilters()">⚡ Сохранить и запустить</button>
+        </div>
+    </div>
+
+    <!-- TAB 2: MARKET -->
+    <div id="tab-market" class="tab-pane">
+        <div class="section-card" style="margin-bottom: 8px;">
+            <div class="section-title" style="margin-bottom: 4px;">Топ коллекции</div>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">Ориентировочный флор по данным маркетплейсов</p>
+        </div>
+
+        <div class="collection-card">
+            <div class="collection-info">
+                <h3>Durov's Code</h3>
+                <p>Fragment • 24h vol: 1,420 TON</p>
+            </div>
+            <div class="collection-floor">
+                <div class="floor-val">45 TON</div>
+                <div class="floor-label">Floor</div>
+            </div>
+        </div>
+
+        <div class="collection-card">
+            <div class="collection-info">
+                <h3>Easter Egg</h3>
+                <p>Portals • 24h vol: 890 TON</p>
+            </div>
+            <div class="collection-floor">
+                <div class="floor-val">18.5 TON</div>
+                <div class="floor-label">Floor</div>
+            </div>
+        </div>
+
+        <div class="collection-card">
+            <div class="collection-info">
+                <h3>Crystal Ball</h3>
+                <p>MRKT • 24h vol: 640 TON</p>
+            </div>
+            <div class="collection-floor">
+                <div class="floor-val">12 TON</div>
+                <div class="floor-label">Floor</div>
+            </div>
+        </div>
+
+        <div class="collection-card">
+            <div class="collection-info">
+                <h3>Xmas Stocking</h3>
+                <p>Fragment • 24h vol: 410 TON</p>
+            </div>
+            <div class="collection-floor">
+                <div class="floor-val">8.2 TON</div>
+                <div class="floor-label">Floor</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: SUBSCRIPTION -->
+    <div id="tab-subscription" class="tab-pane">
+        <div class="tariff-card" onclick="buySubscription(1, 1550)">
+            <div class="tariff-header">
+                <span class="tariff-title">1 месяц</span>
+                <span class="tariff-price">1550 ⭐</span>
+            </div>
+            <div class="tariff-desc">Базовый доступ ко всем уведомлениям и сканерам на 30 дней</div>
+        </div>
+
+        <div class="tariff-card" onclick="buySubscription(3, 4000)">
+            <div class="tariff-header">
+                <span class="tariff-title">3 месяца</span>
+                <span class="tariff-price">4000 ⭐</span>
+            </div>
+            <div class="tariff-desc">Экономия 12% • Расширенная аналитика и приоритетная скорость</div>
+        </div>
+
+        <div class="tariff-card featured" onclick="buySubscription(12, 11950)">
+            <div class="badge-best">ВЫГОДНЕЕ ВСЕГО</div>
+            <div class="tariff-header">
+                <span class="tariff-title">12 месяцев</span>
+                <span class="tariff-price">11950 ⭐</span>
+            </div>
+            <div class="tariff-desc">Экономия 34% • Максимальные лимиты и VIP-статус навсегда</div>
+        </div>
+
+        <div class="section-card" style="margin-top: 16px;">
+            <div class="section-title">Активировать промокод</div>
+            <div class="promo-container">
+                <input type="text" id="promoInput" placeholder="GN-XXXXXXXX">
+                <button class="promo-btn" onclick="applyPromo()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // State variables
+        let selectedMarkets = ['Fragment', 'Portals', 'MRKT'];
+        let notificationMode = 'only_new';
+
+        function switchTab(tabId, el) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+
+            el.classList.add('active');
+            document.getElementById('tab-' + tabId).classList.add('active');
+        }
+
+        function toggleMarket(el, marketName) {
+            el.classList.toggle('active');
+            if (el.classList.contains('active')) {
+                if (!selectedMarkets.includes(marketName)) selectedMarkets.push(marketName);
+            } else {
+                selectedMarkets = selectedMarkets.filter(m => m !== marketName);
+            }
+        }
+
+        function setMode(mode, el) {
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            notificationMode = mode;
+        }
+
+        function saveFilters() {
+            const data = {
+                action: "save_filters",
+                markets: selectedMarkets,
+                mode: notificationMode,
+                no_relisted: document.getElementById('toggleRelisted').checked,
+                no_offers: document.getElementById('toggleOffers').checked,
+                filters: {
+                    monochrome: document.getElementById('filterMonochrome').checked,
+                    beautiful_numbers: document.getElementById('filterBeautiful').checked,
+                    below_floor: document.getElementById('filterBelowFloor').checked
+                },
+                max_budget: parseFloat(document.getElementById('maxBudget').value) || 15
+            };
+
+            if (tg && tg.sendData) {
+                sendToBot(data);
+            } else {
+                alert("Сохранено (вне Telegram): " + JSON.stringify(data, null, 2));
+            }
+        }
+
+        function buySubscription(months, stars) {
+            const data = {
+                action: "buy_sub",
+                months: months,
+                stars: stars
+            };
+
+            if (tg && tg.sendData) {
+                sendToBot(data);
+            } else {
+                alert("Покупка подписки (вне Telegram): " + JSON.stringify(data, null, 2));
+            }
+        }
+
+        function applyPromo() {
+            const promo = document.getElementById('promoInput').value.trim();
+            if (!promo) {
+                alert("Введите промокод");
+                return;
+            }
+            const data = {
+                action: "apply_promo",
+                promo: promo
+            };
+
+            if (tg && tg.sendData) {
+                sendToBot(data);
+            } else {
+                alert("Промокод (вне Telegram): " + promo);
+            }
+        }
+    </script>
+
+
+<script>
+function sendToBot(payload) {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const raw = JSON.stringify(payload);
+  if (tg && tg.sendData) {
+    try {
+      tg.sendData(raw);
+      return;
+    } catch (e) {}
+  }
+  if (tg) {
+    tg.showAlert('? ????????? ????????????! ??????? ?????? ? ???? ???? ??? ??????????.');
+    tg.close();
+  }
+}
+</script>
+
+
+</body>
+</html>
