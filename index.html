@@ -617,109 +617,27 @@
         </div>
     </div>
 
-    <script>
-        let tg = window.Telegram.WebApp;
-        tg.expand();
-
-        // State variables
-        let selectedMarkets = ['Fragment', 'Portals', 'MRKT'];
-        let notificationMode = 'only_new';
-
-        function switchTab(tabId, el) {
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-
-            el.classList.add('active');
-            document.getElementById('tab-' + tabId).classList.add('active');
-        }
-
-        function toggleMarket(el, marketName) {
-            el.classList.toggle('active');
-            if (el.classList.contains('active')) {
-                if (!selectedMarkets.includes(marketName)) selectedMarkets.push(marketName);
-            } else {
-                selectedMarkets = selectedMarkets.filter(m => m !== marketName);
-            }
-        }
-
-        function setMode(mode, el) {
-            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-            el.classList.add('active');
-            notificationMode = mode;
-        }
-
-        function saveFilters() {
-            const data = {
-                action: "save_filters",
-                markets: selectedMarkets,
-                mode: notificationMode,
-                no_relisted: document.getElementById('toggleRelisted').checked,
-                no_offers: document.getElementById('toggleOffers').checked,
-                filters: {
-                    monochrome: document.getElementById('filterMonochrome').checked,
-                    beautiful_numbers: document.getElementById('filterBeautiful').checked,
-                    below_floor: document.getElementById('filterBelowFloor').checked
-                },
-                max_budget: parseFloat(document.getElementById('maxBudget').value) || 15
-            };
-
-            if (tg && tg.sendData) {
-                sendToBot(data);
-            } else {
-                alert("Сохранено (вне Telegram): " + JSON.stringify(data, null, 2));
-            }
-        }
-
-        function buySubscription(months, stars) {
-            const data = {
-                action: "buy_sub",
-                months: months,
-                stars: stars
-            };
-
-            if (tg && tg.sendData) {
-                sendToBot(data);
-            } else {
-                alert("Покупка подписки (вне Telegram): " + JSON.stringify(data, null, 2));
-            }
-        }
-
-        function applyPromo() {
-            const promo = document.getElementById('promoInput').value.trim();
-            if (!promo) {
-                alert("Введите промокод");
-                return;
-            }
-            const data = {
-                action: "apply_promo",
-                promo: promo
-            };
-
-            if (tg && tg.sendData) {
-                sendToBot(data);
-            } else {
-                alert("Промокод (вне Telegram): " + promo);
-            }
-        }
-    </script>
-
-
+    
 <script>
 function sendToBot(payload) {
   const tg = window.Telegram && window.Telegram.WebApp;
   const raw = JSON.stringify(payload);
-  if (tg && tg.sendData) {
-    try {
-      tg.sendData(raw);
-      return;
-    } catch (e) {}
+  // ???? ??????? ????? ?????? ?????? ?????????? (/app) ? ????????? ?????????? sendData
+  if (tg && tg.initDataUnsafe && tg.initDataUnsafe.query_id == null && tg.sendData) {
+    try { tg.sendData(raw); } catch (e) {}
   }
-  if (tg) {
-    tg.showAlert('? ????????? ????????????! ??????? ?????? ? ???? ???? ??? ??????????.');
-    tg.close();
+  // ??????????????? ?????? ??? ????? ?????? ????: ???????? ????? start-?????? ????
+  const b64 = btoa(unescape(encodeURIComponent(raw))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const link = 'https://t.me_' + b64;
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink(link);
+    setTimeout(() => tg.close(), 300);
+  } else {
+    window.location.href = link;
   }
 }
 </script>
+
 
 
 </body>
